@@ -41,7 +41,7 @@ export class FootIK {
     }
   }
 
-  apply(dt:number,grounded:boolean){
+  apply(dt:number,grounded:boolean,crouch=0){
     if(!grounded){this.reset();return}
     const base=this.model.getWorldPosition(this.hip).y
     const blend=1-Math.exp(-32*dt)
@@ -60,9 +60,10 @@ export class FootIK {
     }
     // Lower the pelvis towards the downhill foot. Recover gradually as it swings.
     this.pelvis=MathUtils.lerp(this.pelvis,Math.max(-.14,offset),offset<this.pelvis?blend:blend*.52)
-    this.hips.position.y+=this.pelvis
+    // A landing or a low stance bends the knees over the same footprints.
+    this.hips.position.y+=this.pelvis-crouch
     for(const leg of this.legs){
-      if(Math.abs(leg.lift)+Math.abs(this.pelvis)<.0002 && leg.normal.y>.99999)continue
+      if(!crouch && Math.abs(leg.lift)+Math.abs(this.pelvis)<.0002 && leg.normal.y>.99999)continue
       leg.thigh.getWorldPosition(this.hip)
       leg.shin.getWorldPosition(this.knee)
       leg.foot.getWorldPosition(this.ankle)

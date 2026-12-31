@@ -7,7 +7,7 @@ import { InstancedGrassSystem } from '../assets/nature/InstancedGrassSystem'
 import { createProceduralTree, type BiomePreset } from '../assets/nature/ProceduralTreeGenerator'
 import { garden, plots } from './Biomes'
 import { groundAtlas,groundMaterial,soilDetail } from './Surfaces'
-import { extent,Terrain } from './Terrain'
+import { extent,scarp,Terrain } from './Terrain'
 import { Scenery } from './Scenery'
 import { plantValley, ValleyWind } from './Valley'
 import { seeded } from './Workshop'
@@ -100,9 +100,19 @@ export async function createMap(scene:T.Scene,physics:PhysicsWorld,eye:DynamicTo
     if(Math.abs(v)<15)continue
     roadside.push([(i%2?-1:1)*(4+rng()*10),v,.65+rng()*.48])
   }
-  grove(125,'CENTRAL_VALLEY',roadside.filter(([,z])=>Math.abs(z)>25))
+  grove(125,'CENTRAL_VALLEY',roadside.filter(([x,z])=>Math.abs(z)>25 && !(z<scarp.z+9 && z>scarp.z-10 && x>0)))
   grove(130,'FLOODED_SWAMP',[[-5,48,.92],[6,55,.8],[8,47,.97],[-9,52,.79],[-4,57,1]])
   plantValley(scenery,terrain)
+  // Movement course: two climbable ruins against the scarp and loose rocks below.
+  for(const [i,x] of scarp.wall.entries()){
+    const z=scarp.z-.36,ground=terrain.heightAt(x,scarp.z+.5)
+    // 4.42 m wide scales the wall to 6.9 m high: its top meets the plateau
+    // behind it (the authored 4.1 m span left a 0.5 m lip and a trap crevice).
+    scenery.place('wall',x,z,4.42,6.4,.8,0,true,ground-terrain.heightAt(x,z)-.04)
+    scenery.place('ivy',x+(i?-.5:.7),z+.44,1.9,3.1,.5,0,false,ground-terrain.heightAt(x,z+.44)+(i?.7:1.4))
+  }
+  for(const [x,z,w] of [[4.2,-28.9,1.9],[18.9,-28.3,1.5],[11.9,-28.9,.9],[2.9,-31,2.6]])
+    scenery.place('crag',x,z,w,w*.7,w,x*2,true,-.12*w)
   // A single tessellation covers the entire heightfield without biome seams.
   const tile=10,atlas=new T.Vector3(0,0,extent)
   for(let z=-extent/2;z<extent/2;z+=tile)for(let x=-extent/2;x<extent/2;x+=tile){

@@ -120,6 +120,7 @@ const composite=`
 
 export class ValleyLight {
   enabled=true
+  private failed=false
   high=false
   mode:'gameplay'|'cinematic'|'dialogue'='gameplay'
   private readonly colour=new T.WebGLRenderTarget(1,1,{
@@ -147,20 +148,35 @@ export class ValleyLight {
     this.quad.frustumCulled=false
   }
 
+  private direct(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,reason:unknown){
+    // A failed HDR pass must never leave a blank canvas: drop to a plain
+    // scene render (which is also what gameplay sees with effects off).
+    this.failed=true
+    this.enabled=false
+    console.error('[Horsepower][ValleyLight] HDR disabled, direct render fallback:',reason)
+    renderer.setRenderTarget(null)
+    renderer.render(scene,camera)
+    return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
+  }
+
   render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,actor:T.Vector3){
     const u=this.uniforms
-    const hdr=this.enabled && renderer.extensions.has('EXT_color_buffer_float')
+    const hdr=this.enabled && !this.failed && renderer.extensions.has('EXT_color_buffer_float')
     if(hdr){
       const {width,height}=renderer.domElement
-      this.colour.setSize(width,height)
-      const scale=this.high?3:4
-      this.light.setSize(Math.ceil(width/scale),Math.ceil(height/scale))
-      u.pixel.value.set(1/width,1/height)
-      renderer.setRenderTarget(this.colour)
+      try{
+        this.colour.setSize(width,height)
+        const scale=this.high?3:4
+        this.light.setSize(Math.ceil(width/scale),Math.ceil(height/scale))
+        u.pixel.value.set(1/width,1/height)
+        renderer.setRenderTarget(this.colour)
+      }catch(error){return this.direct(renderer,scene,camera,error)}
     }
     renderer.render(scene,camera)
     const stats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
     if(!hdr)return stats
+    if(!this.sun.shadow.map?.depthTexture)
+      return this.direct(renderer,scene,camera,new Error('sun shadow map unavailable'))
     u.intensity.value=1
     u.steps.value=this.high?16:8
     u.highQuality.value=this.high
@@ -170,15 +186,17 @@ export class ValleyLight {
     u.groundY.value=actor.y-.86
     u.origin.value.copy(camera.position)
     u.unproject.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
-    u.lightDepth.value=this.sun.shadow.map!.depthTexture
-    u.lightMatrix.value.copy(this.sun.shadow.matrix)
-    this.quad.material=this.haze
-    renderer.setRenderTarget(this.light)
-    renderer.render(this.quad,this.lens)
-    this.beams.render(renderer,camera,this.dir,this.light)
-    this.quad.material=this.combine
-    renderer.setRenderTarget(null)
-    renderer.render(this.quad,this.lens)
+    try{
+      u.lightDepth.value=this.sun.shadow.map!.depthTexture
+      u.lightMatrix.value.copy(this.sun.shadow.matrix)
+      this.quad.material=this.haze
+      renderer.setRenderTarget(this.light)
+      renderer.render(this.quad,this.lens)
+      this.beams.render(renderer,camera,this.dir,this.light)
+      this.quad.material=this.combine
+      renderer.setRenderTarget(null)
+      renderer.render(this.quad,this.lens)
+    }catch(error){return this.direct(renderer,scene,camera,error)}
     return stats
   }
 

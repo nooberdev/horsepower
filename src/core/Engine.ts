@@ -53,7 +53,12 @@ export class Engine {
     if (!this.running) return
     const elapsed = (now - (this.lastTime ?? now)) / 1000
     this.lastTime = now
-    this.advance(Math.max(0, elapsed))
+    try {
+      this.advance(Math.max(0, elapsed))
+    } catch (error) {
+      // A render exception must not kill the loop and freeze a blank canvas.
+      console.error('[Horsepower][Engine] frame failed, loop continues:', error)
+    }
     if (this.running) this.frameId = requestAnimationFrame(this.frame)
   }
 

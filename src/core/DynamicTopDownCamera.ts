@@ -28,6 +28,13 @@ export class DynamicTopDownCamera {
   private readonly feet=new Vector3()
   private readonly head=new Vector3()
   mode: CameraMode = 'ON_FOOT'
+  private trauma = 0
+  private shakeTime = 0
+  private readonly kickOffset = new Vector3()
+
+  // Trauma adds up and decays linearly. The offset follows its square.
+  shake(power: number) { this.trauma = Math.min(1, this.trauma + power) }
+  kick(direction: Vector3, metres: number) { this.kickOffset.addScaledVector(direction, metres) }
 
   get distance() { return this.length }
   get elevation() { return this.pitch }
@@ -92,6 +99,16 @@ export class DynamicTopDownCamera {
     this.offset.setFromSphericalCoords(this.length, Math.PI / 2 - angle, this.rotation)
     this.camera.position.copy(this.focus).add(this.offset)
     this.camera.lookAt(this.focus)
+    if (this.trauma > 0 || this.kickOffset.lengthSq() > 1e-7) {
+      this.trauma = Math.max(0, this.trauma - dt * 1.9)
+      this.kickOffset.multiplyScalar(Math.exp(-13 * dt))
+      this.shakeTime += dt
+      const t = this.shakeTime * 34, power = this.trauma ** 2 * this.length * 0.021
+      this.camera.position.add(this.kickOffset)
+      this.camera.translateX(power * (Math.sin(t) + 0.5 * Math.sin(t * 2.3 + 1)))
+      this.camera.translateY(power * (Math.cos(t * 1.13) + 0.5 * Math.sin(t * 1.9)))
+      this.camera.rotateZ(this.trauma ** 2 * 0.012 * Math.sin(t * 0.9))
+    }
     this.camera.updateMatrixWorld()
     for(const point of [this.feet,this.head]){
       point.copy(subject)

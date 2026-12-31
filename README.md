@@ -23,9 +23,10 @@ Usa Bun 1.4.2 y un navegador con WebGL 2. La compilación nativa requiere Rust M
 | --- | --- |
 | WASD o flechas · X · Mayús | Caminar (1,55 m/s), trotar (4,82 m/s) o correr (7,5 m/s) |
 | Mantener botón derecho | Mirar hacia el cursor y probar la cámara de apuntado con el cuerpo completo a 60 Hz |
-| Espacio | Voltereta RollRM en la dirección de marcha o hacia delante en reposo. Consume 15 de estamina y levanta polvo. El pasto se dobla y vuelve a levantarse |
+| Espacio | Voltereta RollRM en la dirección de marcha o hacia delante en reposo (15 de estamina). Apuntando: hacia la mira rueda, de lado salta lateral (12) y hacia atrás o en reposo hace voltereta atrás (20). Levanta polvo y el pasto se dobla y vuelve a levantarse |
 | Trotar o correr hacia una cornisa | Salto automático si la trayectoria está despejada y hay apoyo entre 24 cm y 1,65 m más abajo |
-| Avanzar contra una pared | Trepar. Muévete lateralmente, retrocede para bajar o pulsa Espacio para soltarte |
+| Avanzar contra una pared · Espacio en agarre | Trepar con manos/pies fijos (IK de escalada). Lateral para moverte, retroceder para bajar; Espacio hacia arriba salta de agarre en agarre (18) y sin dirección te suelta. Al llegar arriba, la maniobra de borde te deja sobre la meseta |
+| Ladera de más de 45° (noreste, x≈14, z≈−35) | Deslizarte cuesta abajo: inclina el stick hacia los lados para dirigirte y Espacio para saltar desde la pendiente |
 | V · El Corcel | Alternar el encuadre de vehículo, su radio de interacción con el pasto y el tablero. Eelce sigue siendo la referencia de velocidad hasta 2.3 |
 | Rueda · arrastrar botón central · R | Zoom, giro e inclinación, volver a la cámara base de 50° |
 | C | Cortar en 1,25 m alrededor de Eelce |
@@ -36,37 +37,32 @@ En **Ajustes**, Medio usa sombras de 512 px, menos briznas y reflejos a un máxi
 
 La física y la pose avanzan a 60 Hz. La marcha usa el desplazamiento horizontal resuelto por Rapier y la velocidad de referencia del clip UAL. La IK adapta los tobillos, las rodillas y la pelvis al apoyo. El render interpola el esqueleto entre pasos de simulación. A más de 9 m, la cámara mantiene activos los resortes del pelo y las correas y omite el trabajo fino del rostro y las demás telas. La frecuencia de pantalla aparece dentro de Ajustes. La rueda aparece al gastar estamina. El jadeo impide correr y escalar hasta recuperar 35 puntos. Prueba la pared con hiedra al sudoeste del pozo y las caras inclinadas de la roca al norte de la hoguera en la sierra.
 
-## Laboratorio de HUD y voces · Fase 2.1
+## HUD Orgánico y voces · Fases 2.1–2.2a
 
-El devmap abre con una frase de Tarek. Pulsa **Escuchar** o **Intro** para habilitar la voz. Elige 1 Orgánico, 2 Táctico, 3 Real y chatarra, 4 Cinemático o 5 Pro sin interrumpir el audio. En Pro se ocultan los elementos inactivos. **F2** quita el selector y deja el HUD de juego. **L** reduce la exposición del mundo para revisar el contraste y vuelve a la luz normal al pulsarla otra vez.
+El devmap usa un único HUD, el Orgánico ([`HUD.ts`](src/ui/HUD.ts)), que lee [`PlayerState`](src/player/PlayerState.ts) y la estamina de `Traversal`; no guarda datos propios: compara cada fotograma y solo toca lo que cambia. La barra superior del laboratorio de la Fase 2.1 (selector de cinco propuestas) ya no existe, y el botón de Ajustes (o **Esc**) abre el panel con el mapa, los efectos y las conversaciones.
 
-En **1 · Orgánico**, cada tramo del aro de La Caja Negra permite una invocación. El último tramo se vuelve ámbar. Con la batería agotada, el cubo se ilumina en coral. Los cuatro contadores indican, de izquierda a derecha, chatarra, cables, pólvora y plástico.
+Cada tramo del aro de La Caja Negra permite una invocación: el último tramo se vuelve ámbar y, con la carga por debajo del coste (20), el cubo se ilumina en coral. Los cuatro contadores indican chatarra, cables, pólvora y plástico. La rueda de estamina sigue a Eelce mientras se gasta o se recupera; si una acción pide más de lo disponible, la rueda se sacude y Eelce queda en jadeo hasta recuperar 35 puntos. Corazones, ruido estimado, objetivo y arma con su munición se actualizan en vivo desde el estado del jugador.
 
-El minimapa circular de Orgánico sigue a Eelce y gira con la cámara. La flecha indica hacia dónde mira y la N marca el norte. **M** alterna entre los alrededores y la vista regional. **V** amplía el alcance local al activar El Corcel. El minimapa dibuja el terreno y las ubicaciones del DEVMAP. Los objetivos de prueba aún carecen de coordenadas en el mundo.
+El minimapa circular sigue a Eelce y gira con la cámara. La flecha indica hacia dónde mira y la N marca el norte. **M** alterna entre los alrededores y la vista regional. **V** activa El Corcel: amplía el alcance local y muestra el tablero con velocidad y gasolina. **J** resalta el objetivo.
 
 Para escuchar las voces fuera del juego, `bun run scripts/preview-voices.ts` genera [una muestra WAV](dist/inspection/hud/voces.wav) con Tarek, Eelce, Seraphina, Borin, Sir Vane y el cartel, en ese orden.
 
 | Control | Prueba |
 | --- | --- |
-| Voces · Intro · Esc | Seleccionar conversación, completar texto o avanzar, cerrar sin confirmar la línea. El botón circular repite la voz. |
-| Mayús + WASD · Espacio | Ver cómo la estamina sigue a Eelce al gastar y recuperar energía. |
-| Q · F · T | Cambiar arma, usarla y recargar desde la reserva de su calibre. La espada se usa sin munición. |
-| E | Invocar y desguazar una tostadora o un extintor. La carga baja de 20 en 20. |
-| G · J | Perder un corazón o consultar el objetivo. |
-| V + WASD | Ver velocidad en km/h y gasto de gasolina por distancia. |
-| Pruebas | Curar, cargar la caja, repostar o reiniciar las pruebas, incluido el prólogo. |
+| Ajustes → Conversaciones · Intro · Esc | Hablar con Tarek, el cartel/Sir Vane, Eelce, Seraphina, Borin o los rumores; completar y avanzar la línea; cerrar sin confirmar. El botón circular repite la voz y **Silenciar voz** la apaga |
+| Mayús + WASD · Espacio | Ver cómo la estamina sigue a Eelce al gastar y recuperar energía |
+| Q · T | Cambiar entre Glock 9 mm, escopeta recortada y Hoja Sagrada, y recargar desde la reserva del calibre. La hoja no usa munición |
+| V + WASD | Ver velocidad en km/h y gasto de gasolina por distancia en el tablero |
+| M · J · H | Minimapa regional, resaltar el objetivo y ocultar/mostrar la interfaz |
 
-En **Voces → Cartel y Sir Vane**, termina la lectura y deja hablar al caballero. Cuando Eelce lo interrumpe, el cargador de la Glock pierde una bala y cambia el objetivo. Prueba **Rumores del valle** antes y después. Equipa la Hoja Sagrada y vuelve a hablar con Tarek para cambiar de lección. Las voces se generan localmente con Web Audio. El selector también permite silenciarlas.
+En **Conversaciones → Cartel y Sir Vane**, termina la lectura y deja hablar al caballero. Cuando Eelce lo interrumpe, el cargador de la Glock pierde una bala y cambia el objetivo. Prueba **Rumores del valle** antes y después. Equipa la Hoja Sagrada y vuelve a hablar con Tarek para cambiar de lección. Las voces se generan localmente con Web Audio. El disparo libre, la invocación en Caja Negra y el desguace instantáneo llegan con el Nodo B (Fases 2.2b y 2.2c); `PlayerState` ya lleva las rondas, la reserva, la carga y los materiales.
 
-El laboratorio utiliza velocidad, cámara y estamina del devmap. La vida, las reservas, la carga, el ruido estimado, el combustible, los objetivos y las banderas de diálogo son datos de ensayo de la sesión. Cada arma y desguace usa el catálogo validado. Las pruebas de HUD se mantienen separadas del guardado manual.
-
-Con el servidor en marcha y Playwright para Python instalado, `python scripts/check-hud.py` prueba los cinco HUD en Edge y guarda capturas en `dist/inspection/hud/`. `bun test tests/dialogues.test.ts` comprueba condiciones, prioridades, eventos, etiquetas, señales de voz e inventario.
-
+Con el servidor en marcha y Playwright para Python instalado, `python scripts/check-hud.py` valida el HUD Orgánico definitivo en Edge (sin selector de propuestas) y guarda capturas en `dist/inspection/hud/`. `bun test tests/dialogues.test.ts` comprueba condiciones, prioridades, eventos, etiquetas, señales de voz e inventario.
 ## Valle Central · Fase 1.5
 
 Los 50 × 50 m alrededor del cruce inicial son el área de referencia. El relieve de todo el DEVMAP usa muestras cada 50 cm y la misma diagonal de triángulo en Rapier y Three.js. Sigue el cauce al sureste del cruce o sube la colina del noroeste. Los senderos hundidos, la hierba y la ribera comparten coordenadas con el terreno. El río y las pozas usan reflejos planares, oleaje, espuma y luz en el fondo. En el pantano, sal por el hueco del lado este del puente para ver las ondas al caminar. El visor disuelve los fragmentos de árboles, rocas y edificios situados delante de Eelce.
 
-En **Ajustes → Efectos**, Atmósfera y HDR combina haces entre copas, sombras de nubes, oclusión de contacto, brillo emisivo y gradación de color. El render directo se puede elegir a mano y se activa si falta soporte para destinos de color flotante. La iluminación usa una panorámica HDR procedural, sol orientable, ambiente interpolado por zona, ACES y salida sRGB. La profundidad de campo solo se activa en las cámaras de diálogo y cinemática. El corte manual con C usa un radio horizontal de 1,25 m y se conserva en las pendientes.
+En **Ajustes → Efectos**, Atmósfera y HDR combina haces entre copas, sombras de nubes, oclusión de contacto, brillo emisivo y gradación de color. El render directo se puede elegir a mano y se activa si falta soporte para destinos de color flotante. Si un shader falla al compilar o se pierde el contexto WebGL (por ejemplo, por falta de memoria de GPU en una Iris Xe), el log exacto del shader queda en la consola y la atmósfera/HDR se desactiva sola: la escena sigue en render directo en lugar de quedarse en blanco, a costa de recargar la página para recuperar los efectos. La iluminación usa una panorámica HDR procedural, sol orientable, ambiente interpolado por zona, ACES y salida sRGB. La profundidad de campo solo se activa en las cámaras de diálogo y cinemática. El corte manual con C usa un radio horizontal de 1,25 m y se conserva en las pendientes.
 
 Para probar el salto, desde el cruce inicial desplázate unos dos metros al oeste y corre al sur junto al camino. El borde está en Z = 5,5 m. Durante la voltereta, los sensores de ataque quedan excluidos entre 0,08 y 0,35 s. Se mantienen los contactos sólidos. El combate sigue pendiente.
 

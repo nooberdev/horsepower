@@ -65,7 +65,7 @@
 ## FASE 2: Vertical Slice — Jugabilidad Núcleo, Intro Satírica y Conducción
 **Objetivo:** Validar que moverse, disparar, usar La Caja Negra, conducir y jugar la intro sea divertido antes de construir el mapa entero.
 
-**Activa** · Los bloques 2a–2f se ejecutan en el orden 2.1–2.3. Primero se compara el HUD en el DEVMAP. La selección visual queda en manos de dirección.
+**Activa** · Los bloques se ejecutan en el orden 2.1–2.3. El HUD Orgánico quedó elegido en 2.1 y es el definitivo desde 2.2a.
 * **2a — Controlador de Eelce:** Movimiento 360°, sprint, dash con invulnerabilidad corta, escalada de salientes bajos y rueda radial de Stamina junto al personaje.
 * **2b — Integración de Rig Híbrido y UAL:** Conectar los esqueletos `THREE.Skeleton` de `CharacterCore.ts` con clips UAL 1 & 2 + IK superior procedural para apuntado Twin-Stick 360° y expresiones faciales.
 * **2c — Sistema de combate híbrido:** Espada/machete con combos y hitbox física + armas de fuego Twin-Stick (pistola 9mm, escopeta) con proyectiles físicos, retroceso, recarga, tiempo bala y propagación de ruido.
@@ -73,17 +73,17 @@
 * **2e — Vehículo («El Corcel»):** Físicas sim-arcade en Rapier3D (suspensión, derrape con freno de mano, inercia, consumo de gasolina, daño por choque frontal, faros funcionales, pinzas de batería y atropello con knockback).
 * **2f — Isla Tutorial y Primer Catálogo (25 ítems):** Construir la *Isla del Claro Profético* con el tutorial natural en el suelo, la Hoja Sagrada (daño 2), la Glock 9mm y la ejecución automática de **Sir Vane**, más los primeros 25 objetos invocables.
 
-### Fase 2.1 — Laboratorio de HUD, diálogos y voz
+### Fase 2.1 — HUD Orgánico, diálogos y voz
 
-**Implementada en DEVMAP. Pendiente de elección visual.** [Controles y recorrido de prueba](README.md#laboratorio-de-hud-y-voces--fase-21). El selector conserva la partida de prueba al cambiar de propuesta.
+**Completada.** El laboratorio comparativo (selector de cinco propuestas) se eliminó en 2.2a: queda un solo HUD, el Orgánico. [Controles y recorrido de prueba](README.md#hud-orgánico-y-voces--fases-21-22a).
 
-* **2.1a · [HUDShowcase](src/ui/HUDShowcase.ts).** Comparar en vivo Orgánico, Táctico, Real y chatarra, Cinemático y Pro. HTML/CSS nativo a 1080p sobre la misma escena. Revisar corazones, estamina proyectada junto a Eelce, arma y balas, batería y cuatro materiales, ruido, objetivo, velocímetro, gasolina, retrato y expresión tanto al sol como en sombra.
-* **2.1b · [Diálogos](src/dialogues/) y [voz](src/audio/VoiceSynthEngine.ts).** Bun importa TOML y Zod valida las condiciones, la prioridad, las líneas y los efectos. Probar la interrupción de Sir Vane, las lecciones de Tarek y los rumores del valle. Los cinco perfiles solicitados y una voz adicional para Sir Vane se comparten entre las cinco propuestas.
-* **Alcance de las pruebas.** Movimiento, proyección y cámara proceden del DEVMAP. El laboratorio permite gastar munición, probar el desguace y ver el consumo del Corcel con datos de prueba. La simulación de combate, el catálogo ampliado, la cinemática y el coche físico pertenecen a 2.2 y 2.3.
+* **2.1a · HUD Orgánico definitivo ([HUD.ts](src/ui/HUD.ts) + [HUD.css](src/ui/HUD.css)).** HTML/CSS nativo a 1080p sobre la misma escena, leyendo PlayerState y Traversal sin guardar datos propios. Corazones, estamina proyectada junto a Eelce, arma y balas, batería y cuatro materiales, ruido, objetivo, velocímetro, gasolina, retrato y expresión, tanto al sol como en sombra.
+* **2.1b · [Diálogos](src/dialogues/) y [voz](src/audio/VoiceSynthEngine.ts).** Bun importa TOML y Zod valida las condiciones, la prioridad, las líneas y los efectos. Probar la interrupción de Sir Vane, las lecciones de Tarek y los rumores del valle. Los cinco perfiles solicitados y una voz adicional para Sir Vane se muestran sobre el HUD único.
+* **Alcance de las pruebas.** Movimiento, proyección y cámara proceden del DEVMAP. Q/T cambian y recargan el arma desde el catálogo; el consumo del Corcel se ve en el tablero. El disparo libre, el desguace y la invocación pertenecen a 2.2b/2.2c (Nodo B).
 
 ### Fase 2.2 — Movilidad BotW/GASP/ALS, Combate Híbrido y La Caja Negra
 
-**Objetivo** · Implementar todas las mecánicas jugables de Eelce sobre el HUD elegido.
+**Objetivo** · Implementar todas las mecánicas jugables de Eelce sobre el HUD Orgánico. **2.2a implementada:** estamina radial con jadeo, escalada con IK y salto de agarre, deslizamiento dirigible con salto desde la pendiente, voltereta atrás y salto lateral al apuntar, polvo/piedras/aliento/sonidos/temblor, y curso de práctica en el noreste del cruce (muros escalables x≈5,7 y 9,7, z=−30; ladera de scree x≈14, z≈−35) verificado en imagen. 2.2b y 2.2c continúan en el Nodo B.
 
 * **2.2a — Locomoción Completa (BotW + GASP + ALS).** Movimiento 360° sin patinaje (stride matching), sprint con la rueda radial de Stamina, escalada libre en superficies, deslizamiento en pendientes (SLIDE_START/LOOP), voltereta evasiva, salto automático en bordes y clips adicionales generados para completar transiciones.
 
@@ -114,7 +114,7 @@
   * *Llanura Árida / Cráter Mayor (Este):* Zona abierta para persecuciones vehiculares y cráteres temporales.
 * **3c — Ciclo día/noche y clima dinámico:** Transición solar/nocturna con impacto en sigilo y uso de faros + lluvia dinámica que apaga fuego y electrifica charcos al interactuar con baterías o armas/limos eléctricos. Coordinar exposición, sombras y visibilidad con la hora y el clima. Repetir los recorridos de día, de noche y con lluvia.
 * **3d — Guardado y muerte:** Autoguardado continuo + fogatas/parquímetros temporales; pérdida parcial recuperable de chatarra y munición al morir.
-* **3e — HUD elegido en 2.1.** Conectar el diseño aprobado con el inventario, las misiones y el sigilo del mundo persistente. Extender el minimapa circular de Orgánico del DEVMAP al mundo abierto y vincular sus marcadores a las misiones.
+* **3e — HUD Orgánico (2.1/2.2a).** Conectar el diseño aprobado con el inventario, las misiones y el sigilo del mundo persistente. Extender el minimapa circular de Orgánico del DEVMAP al mundo abierto y vincular sus marcadores a las misiones.
 * **3f — Interiores y mazmorras aislados al estilo Zelda clásico.** Conservar la entrada y la orientación exterior, fundir a negro y cargar una escena local con cámara, iluminación, física y salas propias. Suspender el exterior. Comprobar entrada, salida, muerte y carga desde dentro sin duplicar recompensas ni perder el Corcel aparcado.
 
 ---

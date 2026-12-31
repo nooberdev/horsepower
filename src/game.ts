@@ -1,12 +1,12 @@
 import * as T from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { z } from 'zod'
-import { Engine } from './core/Engine'
-import { CHARACTER_STEP, CharacterClock } from './core/CharacterClock'
+import { Engine, STEP } from './core/Engine'
 import { PhysicsWorld } from './core/PhysicsWorld'
 import { EntitySystem, bodySchema } from './core/EntitySystem'
 import { UIManager } from './core/UIManager'
-import { HUDShowcase } from './ui/HUDShowcase'
+import { HUD } from './ui/HUD'
+import { PlayerState, playerSchema } from './player/PlayerState'
 import { Minimap } from './ui/Minimap'
 import { gameStorage, SaveSystem } from './core/SaveSystem'
 import { cameraSchema, DynamicTopDownCamera } from './core/DynamicTopDownCamera'
@@ -17,12 +17,18 @@ import { prepareMapCharacter } from './render/MapDetail'
 import { RenderScale } from './render/RenderScale'
 import { plots, sampleAt } from './devmap/Biomes'
 import { createEelceModel } from './entities/models/EelceModel'
-import { Traversal, traversalSchema, flipDuration } from './core/Traversal'
+import { Traversal, traversalSchema } from './core/Traversal'
+import { BodyTilt } from './core/BodyTilt'
+import { MovementFX } from './player/MovementFX'
+import { Particles } from './render/Particles'
+import { SoundFX } from './audio/SoundFX'
+import { exposeInspection } from './devmap/Inspection'
 import { Locomotion } from './core/Locomotion'
 import { catalog } from './data/catalog'
 
 const saveSchema=z.strictObject({
   relief:z.literal(1).optional(),
+  player:playerSchema.optional(),
   map:z.literal('devmap'), motion:traversalSchema.optional(), camera:cameraSchema, yaw:z.number(), vehicle:z.boolean(),
   bodies:z.record(z.string(),bodySchema), cuts:z.array(z.union([
     z.tuple([z.number(),z.number()]),z.tuple([z.number(),z.number(),z.literal(.46)]),
@@ -33,23 +39,52 @@ async function boot(){
   T.Cache.enabled=true
   const canvas=document.querySelector('canvas')!
   const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
+  // Assigned once the map exists: any shader failure drops the HDR pass.
+  let loseEffects:(()=>void)|undefined
   renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
-    const message=[gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment)].join(' ')
-    console.error(message)
+    const parts=[gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment)]
+      .map(s=>(s??'').trim()).filter(Boolean)
+    let message=parts.join('\n')
+    if(!message){
+      // A lost context reports empty logs. Print the exact GLSL Three.js
+      // handed to the driver so the failing material can be identified.
+      message='(log vacío: contexto WebGL perdido o sin memoria de GPU)'
+      console.error('[Horsepower][shader] vertex:\n'+(gl.getShaderSource(vertex)??'').slice(0,6000)+
+        '\nfragment:\n'+(gl.getShaderSource(fragment)??'').slice(0,6000))
+    }
+    console.error('[Horsepower][shader] '+message)
+    loseEffects?.()
     const notice=document.getElementById('notice')!
-    notice.textContent='Error de shader '+message
+    notice.textContent='Error de shader: '+message.split('\n')[0]
     notice.hidden=false
   }
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault()
+    console.error('[Horsepower] WebGL context lost (GPU OOM or driver reset); HDR disabled')
+    loseEffects?.()
+    const notice=document.getElementById('notice')!
+    notice.textContent='Contexto WebGL perdido: se ha desactivado la atmósfera/HDR. Recarga la página para recuperarla.'
+    notice.hidden=false
+  })
+  canvas.addEventListener('webglcontextrestored',()=>{
+    console.warn('[Horsepower] WebGL context restored; staying on direct render')
+    loseEffects?.()
+  })
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.outputColorSpace=T.SRGBColorSpace
   renderer.toneMapping=T.ACESFilmicToneMapping
-  const daylight=.89
-  renderer.toneMappingExposure=daylight
+  renderer.toneMappingExposure=.89
   const scene=new T.Scene(), eye=new DynamicTopDownCamera()
   const physics=await PhysicsWorld.create()
   const entities=new EntitySystem(physics)
   const map=await createMap(scene,physics,eye)
+  loseEffects=()=>{
+    if(map.cinematic.enabled){
+      map.cinematic.enabled=false
+      console.warn('[Horsepower] Atmósfera/HDR desactivada tras un error de shader; render directo')
+    }
+  }
   const ui=new UIManager(plots)
   const saves=new SaveSystem(gameStorage(),saveSchema)
   const hero=createEelceModel()
@@ -63,8 +98,8 @@ async function boot(){
   hero.root.position.y=-.86
   hero.wind.set(.35,0,-.13)
   const motion=new Locomotion(hero.root,physics)
-  const poses=new CharacterClock()
-  let publishPose=false
+  const tilt=new BodyTilt()
+  const player=new PlayerState()
   let speed=0, vehicle=false, aiming=false, orbiting=false, elapsed=0
   const spawnY=(x:number,z:number)=>map.terrain.heightAt(x,z)+.87
   const body=physics.createBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0,spawnY(0,0),0).lockRotations().setCcdEnabled(true),
@@ -74,18 +109,25 @@ async function boot(){
   const axis=new T.Vector3(), travel=new T.Vector3()
   const trail=new RollTrail()
   const decals=new DecalSystem(map.terrain)
-  scene.add(trail.points,decals.mesh)
+  const particles=new Particles(),sound=new SoundFX()
+  scene.add(trail.points,decals.mesh,particles.root)
+  const effects=new MovementFX(particles,sound,motion,eye,map.terrain)
+  controller.notify=(event,power)=>{
+    if(event==='DENIED')hud.denied()
+    effects.event(event,power,root.position,controller.facing)
+  }
   let roll=false
   function restoreMotion(yaw:number,state?:ReturnType<Traversal['save']>){
     controller.restore(state)
     motion.reset(yaw)
-    poses.reset()
     facing.setScalar(0)
     roll=false
     trail.reset()
+    particles.reset()
     decals.reset()
     speed=0
-    flip.quaternion.identity()
+    tilt.reset(flip.quaternion)
+    flip.position.setScalar(0)
     map.activate(root.position.x,root.position.z)
     map.refreshShadows()
   }
@@ -171,39 +213,37 @@ async function boot(){
         if(hit)decals.impact(axis.copy(facing).multiplyScalar(hit.timeOfImpact).add(position),new T.Vector3().copy(hit.normal))
       }
       motion.orient(dt,facing,speed)
-      publishPose=poses.advance(dt)>0
-      if(publishPose && controller.mode==='BACKFLIP'){
-        const t=T.MathUtils.smoothstep(controller.age/flipDuration,0,1)
-        axis.set(facing.z,0,-facing.x).normalize()
-        flip.quaternion.setFromAxisAngle(axis,-Math.PI*2*t)
-      }else if(publishPose) flip.quaternion.identity()
+      tilt.update(dt,controller,velocity,flip.quaternion)
+      flip.position.copy(tilt.shift)
       trail.update(dt,root.position,controller.mode==='ROLL')
       motion.sample(dt,speed,aiming,controller.mode,controller.tired,velocity,
-        Math.min(1.5,Math.hypot(speed,velocity.y)/1.9),controller.age,controller.rollExitSpeed,publishPose)
+        Math.min(1.5,Math.hypot(speed,velocity.y)/1.9),controller.age,controller.rollExitSpeed)
+      effects.update(dt,controller,root.position,velocity,hero.joints.head)
+      particles.update(dt)
     },
     animate(){
-      if(!publishPose)return
       const gust=.5+.5*Math.sin(root.position.x*.32+root.position.z*.19-elapsed*1.22)
       hero.wind.set(.28+.64*gust,0,.16+.38*gust)
-      entities.animate(CHARACTER_STEP)
+      entities.animate(STEP)
     },
     render(alpha,dt){
       const ratio=scaling.update(dt)
       if(ratio!==undefined)resize(ratio)
       entities.interpolate(alpha)
       motion.interpolate(alpha)
+      particles.project(canvas.height,eye.camera)
       eye.update(root.position,speed,dt)
       map.update(elapsed,eye.camera,root.position,vehicle)
       map.water.render(renderer,scene,eye.camera,map.ground,elapsed)
       const stats=map.cinematic.render(renderer,scene,eye.camera,root.position)
-      if(controller.stamina<100){
+      {
         const rect=canvas.getBoundingClientRect()
         projected.copy(root.position).project(eye.camera)
         const pixelsPerMeter=rect.height*eye.camera.projectionMatrix.elements[5]/(2*eye.distance)
-        hud.stamina(controller.stamina,controller.tired,rect.x+rect.width*(1+projected.x)/2+Math.max(32,.49*pixelsPerMeter),
-          rect.y+rect.height*(1-projected.y)/2)
-      }else hud.stamina(100,false,0,0)
-      hud.update(dt,eye.mode,speed,controller.mode==='ROLL',root.position,hero.root.rotation.y,eye.yaw)
+        hud.stamina(dt,controller,rect.x+rect.width*(1+projected.x)/2+Math.max(30,.46*pixelsPerMeter),
+          rect.y+rect.height*(1-projected.y)/2-Math.max(40,.62*pixelsPerMeter))
+      }
+      hud.update(dt,eye.mode,speed,controller.mode,root.position,hero.root.rotation.y,eye.yaw)
       if(backup){
         const now=performance.now()
         if(previous-runStart>=2000){
@@ -246,7 +286,8 @@ async function boot(){
     eye.restore(eye.preferences)
     restoreMotion(0)
     aiming=vehicle=false
-    hud.reset()
+    player.restore()
+    hud.silence()
     mode()
     cuts.length=0
     map.grow()
@@ -261,7 +302,7 @@ async function boot(){
       if(event==='reset') reset()
       if(event==='regrow'){cuts.length=0;map.grow()}
       if(event==='save'){
-        await saves.save({map:'devmap',relief:1,motion:controller.save(),camera:eye.preferences,yaw:hero.root.rotation.y,vehicle,bodies:entities.snapshot(),cuts})
+        await saves.save({map:'devmap',relief:1,motion:controller.save(),camera:eye.preferences,yaw:hero.root.rotation.y,vehicle,bodies:entities.snapshot(),cuts,player:player.save()})
         ui.notice('Pista guardada')
       }
       if(event==='load'){
@@ -279,6 +320,7 @@ async function boot(){
         engine.resetClock()
         eye.restore(state.camera)
         restoreMotion(state.yaw,state.motion)
+        if(state.player)player.restore(state.player)
         vehicle=state.vehicle
         aiming=false
         mode()
@@ -323,8 +365,8 @@ async function boot(){
     aiming=false
     mode()
   }
-  const hud=new HUDShowcase(message=>ui.notice(message),toggleVehicle,
-    dim=>{renderer.toneMappingExposure=dim?.22:daylight},signal,new Minimap(map.terrain,map.features))
+  const hud=new HUD(player,new Minimap(map.terrain,map.features),signal)
+  player.events.on('notice',message=>ui.notice(message))
   window.addEventListener('resize',()=>ui.settings(),{signal})
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||e.repeat) return
@@ -335,7 +377,10 @@ async function boot(){
     if(backup) return
     if(e.code==='KeyH' && document.getElementById('hud')!.hidden) hud.silence()
     if(hud.handleKey(e.code)){e.preventDefault();return}
+    sound.unlock()
     keys.add(e.code)
+    if(e.code==='KeyQ')player.cycle()
+    if(e.code==='KeyT')player.reload()
     if(e.code==='Space' && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement)){roll=true;e.preventDefault()}
     if(e.code==='KeyR') eye.center()
     if(e.code==='KeyV') toggleVehicle()
@@ -373,7 +418,7 @@ async function boot(){
   canvas.addEventListener('lostpointercapture',()=>{orbiting=aiming=false;mode()},{signal})
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){finishRun('Recorrido cancelado');release();hud.silence();engine.stop()}
-    else engine.start()
+    else if(!location.hash.includes('inspeccion'))engine.start()
   },{signal})
   window.addEventListener('pagehide',e=>{
     if(e.persisted) return
@@ -382,6 +427,8 @@ async function boot(){
     hud.dispose()
     ui.dispose()
     trail.dispose()
+    particles.dispose()
+    sound.dispose()
     decals.dispose()
     entities.dispose()
     map.dispose()
@@ -389,23 +436,14 @@ async function boot(){
     renderer.dispose()
   },{signal})
   console.info('Catálogo validado',Object.keys(catalog))
-  // Upload shared source images before the first trip into the village.
-  const uploaded=new Set<T.Texture['source']>()
-  scene.traverse(node=>{
-    if(!(node instanceof T.Mesh))return
-    for(const m of Array.isArray(node.material)?node.material:[node.material]){
-      for(const value of Object.values(m)){
-        if(!(value instanceof T.Texture)||!value.image||uploaded.has(value.source))continue
-        if(value.image instanceof HTMLImageElement&&!value.image.complete)continue
-        renderer.initTexture(value)
-        uploaded.add(value.source)
-      }
-    }
-  })
+  // Textures upload lazily on first use. Eagerly uploading every shared
+  // source image here (~117 MB of compiled textures) exhausted GPU memory
+  // on Iris Xe at boot and lost the WebGL context before the first frame.
   ui.notice('')
   document.getElementById('hud')!.hidden=false
   canvas.focus()
-  engine.start()
+  exposeInspection({engine,eye,entities,player,controller,motion,hero,particles,map,restoreMotion,spawnY})
+  if(!location.hash.includes('inspeccion'))engine.start()
 }
 
 boot().catch(error=>{

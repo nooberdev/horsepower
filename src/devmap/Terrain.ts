@@ -52,6 +52,19 @@ function waterDistance(x:number,z:number){
   return d
 }
 
+// Training scarp north-east of the crossing. West of x = 10 it is a sheer face
+// covered by a climbable ruin. East of it, a 50 degree scree slope to slide on.
+// The far side falls gently, so the top can also be reached on foot.
+export const scarp={x:13.2,z:-30,top:6.4,wall:[5.7,9.7]} as const
+function scarpHeight(x:number,z:number){
+  const across=smoothstep(x,scarp.x-11.5,scarp.x-9.2)*(1-smoothstep(x,scarp.x+5,scarp.x+12))
+  const scree=smoothstep(x,scarp.x-1.5,scarp.x+.8),face=lerp(.84,6.1,scree)
+  // The west face rises inside the ruin walls (front z=-29.94, back z=-30.78)
+  // so the plateau meets the wall top instead of leaving a crevice behind it.
+  const foot=lerp(-.06,0,scree)
+  return scarp.top*across*smoothstep(scarp.z-z-foot,0,face)*(1-smoothstep(scarp.z-z,9,25))
+}
+
 function elevation(x:number,z:number,path:number,water:number){
   const rise=(cx:number,cz:number,radius:number)=>Math.exp(-((x-cx)**2+(z-cz)**2)/(radius*radius))
   const ridge=.56*Math.sin(.15*x+.08*z)*Math.sin(.18*z-.05*x)+.26*Math.cos(.39*x+.19*z)
@@ -67,6 +80,7 @@ function elevation(x:number,z:number,path:number,water:number){
   // Keep foundations, the two camp clearings and the bridge approaches level.
   h*=smoothstep(Math.hypot(x-31,z),14,20)*smoothstep(Math.hypot(x,z+54),4.8,15)
     *smoothstep(Math.hypot(x-46,z+43),5,11)
+  h+=scarpHeight(x,z)*smoothstep(path,.4,2.6)
   const bank=.12+.065*smoothstep(water,1,1.65)
   h=lerp(bank,h,smoothstep(water,1.28,4.6))
   return h-(z>32?.52:.47)*(1-smoothstep(water,.17,1.12))
@@ -89,7 +103,8 @@ export class Terrain {
       const clearing=Math.min(Math.hypot(x-31,z)-10,Math.hypot(x,z+54)-12,
         Math.hypot(x-46,z+43)-11)
       this.turf[k]=smoothstep(clearing+fringe,-1,4)*
-        smoothstep(this.banks[k],.96,1.16)*smoothstep(this.roads[k]+fringe*.27,.46,1.2)
+        smoothstep(this.banks[k],.96,1.16)*smoothstep(this.roads[k]+fringe*.27,.46,1.2)*
+        (1-smoothstep(Math.abs(scarpHeight(x,z-.4)-scarpHeight(x,z+.4)),.42,.7))
     }
   }
 

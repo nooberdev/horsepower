@@ -1,6 +1,8 @@
 # Dependencias y salidas de compilación
 node_modules/
 dist/
+__pycache__/
+*.pyc
 src-tauri/target/
 src-tauri/gen/
 

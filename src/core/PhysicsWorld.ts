@@ -60,6 +60,13 @@ export class PhysicsWorld {
       RAPIER.QueryFilterFlags.ONLY_FIXED|RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,undefined,undefined,body)
   }
 
+  // First fixed surface along a horizontal ray. Hands and toes rest on it.
+  wallAt(x:number,y:number,z:number,direction:RAPIER.Vector,reach:number){
+    const hit=this.world.castRayAndGetNormal(new RAPIER.Ray({x,y,z},direction),reach,true,
+      RAPIER.QueryFilterFlags.ONLY_FIXED|RAPIER.QueryFilterFlags.EXCLUDE_SENSORS)
+    return hit && this.climbable(hit.collider)?hit.timeOfImpact:null
+  }
+
   climbable(collider:RAPIER.Collider){
     const data=collider.parent()?.userData as {climbable?:boolean}|undefined
     return data?.climbable===true

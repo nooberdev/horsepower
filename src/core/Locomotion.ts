@@ -12,11 +12,17 @@ import climb from '../assets/animations/ClimbUp1M'
 import slideStart from '../assets/animations/SlideStart'
 import slide from '../assets/animations/SlideLoop'
 import rollSource from '../assets/animations/RollRM'
+import land from '../assets/animations/JumpLand'
+import slideExit from '../assets/animations/SlideExit'
+import crouch from '../assets/animations/CrouchIdleLoop'
 import type { Move } from './Traversal'
+import { compose } from './GeneratedClips'
+import { ClimbIK } from './ClimbIK'
 import { FootIK } from './FootIK'
 import type { PhysicsWorld } from './PhysicsWorld'
 
 const up = new Vector3(0,1,0)
+const right = new Vector3(1,0,0)
 const fade = .14
 export const gaitSpeed={walk:1.55,jog:4.82,sprint:7.5}
 // Metres/second of rearward ankle travel during the planted part of
@@ -60,8 +66,20 @@ for(const track of roll.tracks){
     : push+(t-26/30)*(rollDuration-push)/(18/30))
 }
 roll.resetDuration()
-const clips=[idle,walk,jog,sprint,backwards,jump,fall,climb,slideStart,slide,roll]
-const special:Partial<Record<Move,number>>={JUMP:5,FALL:6,BACKFLIP:6,CLIMB:7,MANTLE:7,SLIDE_START:8,SLIDE_LOOP:9,ROLL:10}
+// UAL has no backflip, sidestep or wall idle. Build them from its own poses.
+const tuck={clip:rollSource,time:.47}
+const backflip=compose('Backflip',[
+  {at:0,clip:crouch,time:0},{at:.09,clip:jump,time:.42},{at:.24,clip:jump,time:.62},
+  {at:.36,...tuck},{at:.54,...tuck},{at:.72,clip:fall,time:.3},{at:.85,clip:land,time:.05},
+],{clip:fall,time:0})
+const hop=compose('SideHop',[
+  {at:0,clip:crouch,time:0},{at:.07,clip:jump,time:.45},{at:.2,clip:fall,time:.1},
+  {at:.34,clip:fall,time:.35},{at:.42,clip:land,time:.06},
+])
+const hold=compose('ClimbHold',[{at:0,clip:idle,time:0},{at:1.25,clip:idle,time:1.25},{at:2.5,clip:idle,time:2.5}])
+const clips=[idle,walk,jog,sprint,backwards,jump,fall,climb,slideStart,slide,roll,backflip,hop,hold,slideExit]
+const BACKFLIP=11,HOP=12,HOLD=13,SLIDE_EXIT=14
+const special:Partial<Record<Move,number>>={JUMP:5,FALL:6,BACKFLIP,HOP,CLIMB:HOLD,LEAP:HOLD,MANTLE:7,SLIDE_START:8,SLIDE_LOOP:9,ROLL:10}
 
 export class Locomotion {
   private readonly mixer: AnimationMixer
@@ -79,25 +97,39 @@ export class Locomotion {
   private readonly spine
   private readonly pose
   private readonly ik?:FootIK
+  readonly climbIK?:ClimbIK
+  private readonly head
+  // Vertical spring excited by landings. Positive values bend the knees.
+  private dip=0
+  private dipSpeed=0
+  private pitch=0
+  private forward=0
+  private exit=0
+  private breath=0
+  private lastMove:Move='GROUND'
   private readonly currentTurn=new Quaternion()
   private readonly previousTurn=new Quaternion()
   private validPose=false
   private readonly legs
 
-  constructor(private readonly model:Object3D,physics?:Pick<PhysicsWorld,'floorAt'>) {
+  constructor(private readonly model:Object3D,physics?:Pick<PhysicsWorld,'floorAt'>&Partial<Pick<PhysicsWorld,'wallAt'>>) {
     if(physics)this.ik=new FootIK(model,physics)
+    if(physics?.wallAt)this.climbIK=new ClimbIK(model,physics as PhysicsWorld)
     this.mixer = new AnimationMixer(model)
     this.actions = clips.map(clip=>this.mixer.clipAction(clip))
     this.actions[0].play()
-    for(const index of [5,8,10]){
+    for(const index of [5,7,8,10,BACKFLIP,HOP,SLIDE_EXIT]){
       this.actions[index].setLoop(LoopOnce,1).clampWhenFinished=true
     }
     this.actions[5].timeScale=jump.duration/.44
     this.actions[8].timeScale=slideStart.duration/.36
     this.actions[10].timeScale=roll.duration/rollDuration
+    this.actions[7].timeScale=climb.duration/.44
+    this.actions[SLIDE_EXIT].timeScale=1.5
     model.rotation.order='YXZ'
     this.hips=model.getObjectByName('Hips')!
     this.spine=model.getObjectByName('Spine')!
+    this.head=model.getObjectByName('Neck')!
     this.upper=aim.tracks.filter(t=>!/^Hips|Leg|Foot/.test(t.name)).map(t=>({
       bone:model.getObjectByName(t.name.split('.')[0])!,
       aim:new Quaternion().fromArray(t.values),
@@ -126,6 +158,9 @@ export class Locomotion {
     }
   }
 
+  // Speed of the impact in m/s.
+  land(speed:number){this.dipSpeed+=MathUtils.clamp(speed*.34,.35,2.5)}
+
   private undo(){
     if(!this.validPose)return
     // The mixer may skip an unchanged track. Restore its unmodified input
@@ -141,7 +176,9 @@ export class Locomotion {
     this.validPose=false
     this.ik?.reset()
     for(const leg of this.legs)leg.planted=false
-    this.lean=this.aimWeight=this.twist=0
+    this.lean=this.aimWeight=this.twist=this.dip=this.dipSpeed=this.pitch=this.forward=this.exit=0
+    this.lastMove='GROUND'
+    this.climbIK?.reset()
     this.model.rotation.set(0,yaw,0)
     this.model.scale.setScalar(1)
     this.mixer.stopAllAction()
@@ -176,8 +213,22 @@ export class Locomotion {
     // recovery to finish would glide forward in a stationary pose.
     const rising=move==='ROLL' && age!==undefined && age+1e-6>=push && rollExitSpeed!==undefined
     const cadence=rising?Math.min(speed,rollExitSpeed):speed
+    if((this.lastMove==='SLIDE_LOOP'||this.lastMove==='SLIDE_START') && move==='GROUND')this.exit=.26
+    this.exit=move==='GROUND'?Math.max(0,this.exit-dt):0
+    this.lastMove=move
+    // Critically damped knees, integrated twice per tick to stay stable.
+    for(let i=0;i<2;i++){
+      this.dipSpeed+=(-210*this.dip-25*this.dipSpeed)*dt/2
+      this.dip+=this.dipSpeed*dt/2
+    }
+    // Lean into an acceleration and sit back on a hard stop.
+    const ahead=velocity?velocity.x*Math.sin(this.model.rotation.y)+velocity.z*Math.cos(this.model.rotation.y):0
+    const surge=dt>0?MathUtils.clamp((ahead-this.forward)/dt*.012,-.17,.15):0
+    this.forward=ahead
+    this.pitch=MathUtils.damp(this.pitch,move==='GROUND'?surge:0,8,dt)
     this.advance(dt,cadence,aiming && move!=='ROLL',rising?'GROUND':move,tired,velocity,climbRate,age)
-    this.ik?.apply(dt,move==='GROUND')
+    this.ik?.apply(dt,move==='GROUND',MathUtils.clamp(this.dip,-.03,.24))
+    this.climbIK?.apply(dt,move==='CLIMB'||move==='LEAP',move==='LEAP',velocity)
     // Keep the mixer, transitions, foot contacts and IK at physics rate.
     // Only the snapshot consumed by interpolate() is quantized.
     if(publishPose===false && this.validPose)return
@@ -198,7 +249,7 @@ export class Locomotion {
     a[1].timeScale=a[4].timeScale=Math.min(2.1,speed/referenceSpeed.WALK)
     a[2].timeScale=Math.min(1.24,speed/referenceSpeed.JOG_FWD)
     a[3].timeScale=Math.min(1.18,speed/referenceSpeed.SPRINT)
-    a[7].timeScale=climbRate
+    a[HOLD].timeScale=.7+.3*climbRate
     let angle=0
     if(velocity && aiming && speed>.06){
       const delta=Math.atan2(velocity.x,velocity.z)-this.model.rotation.y
@@ -206,7 +257,7 @@ export class Locomotion {
     }
     const reverse=Math.abs(angle)>Math.PI*.52
     if(reverse)angle-=Math.sign(angle)*Math.PI
-    const next=special[move]??(speed>(this.current===3?5.2:5.7)?3:speed>(this.current===2?2.85:3.25)?2:speed>0?reverse?4:1:0)
+    const next=special[move]??(this.exit>0 && speed<3?SLIDE_EXIT:speed>(this.current===3?5.2:5.7)?3:speed>(this.current===2?2.85:3.25)?2:speed>0?reverse?4:1:0)
     if(next!==this.current){
       for(const [i,action] of a.entries())this.weights[i]=action.isScheduled()?action.getEffectiveWeight():0
       const previous=a[this.current], incoming=a[next].reset()
@@ -226,6 +277,7 @@ export class Locomotion {
       }
     }
     if(next===10 && age!==undefined)a[10].time=age*a[10].timeScale
+    if((next===BACKFLIP||next===HOP) && age!==undefined)a[next].time=Math.min(age,a[next].getClip().duration)
     this.mixer.update(dt)
     for(const j of this.pose){
       j.raw.copy(j.bone.quaternion)
@@ -238,7 +290,14 @@ export class Locomotion {
       joint.bone.quaternion.slerp(joint.aim,this.aimWeight)
     }
     this.spine.quaternion.premultiply(this.target.setFromAxisAngle(up,-this.twist))
-    if(tired && move==='GROUND')this.spine.rotateX(.18+.085*Math.sin(12*this.mixer.time))
+    this.hips.quaternion.premultiply(this.target.setFromAxisAngle(right,this.pitch))
+    // Exhaustion folds the torso and heaves it. It fades in and out with the state.
+    this.breath=MathUtils.damp(this.breath,tired && move==='GROUND'?1:0,tired?5:3,dt)
+    if(this.breath>.01){
+      const heave=Math.sin(8.4*this.mixer.time),still=1-MathUtils.smoothstep(speed,.2,1.4)
+      this.spine.rotateX(this.breath*(.2+.22*still+.075*heave))
+      this.head.rotateX(-this.breath*(.1+.12*still+.05*heave))
+    }
     if(!velocity || move!=='GROUND'||speed<.1){
       for(const leg of this.legs)leg.planted=false
       return

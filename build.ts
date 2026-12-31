@@ -15,8 +15,7 @@ export async function buildBrowser(minify = true) {
       .replace('/src/'+entry+'.ts','/'+entry+'.js')
     await Bun.write(outdir+'/'+page+'.html',html)
     const css=await Bun.file('src/'+entry+'.css').text()
-    const hud=entry==='game'?(await Promise.all(['HUDShowcase','OrganicHUD'].map(name=>
-      Bun.file('src/ui/'+name+'.css').text()))).join('\n'):''
+    const hud=entry==='game'?await Bun.file('src/ui/HUD.css').text():''
     await Bun.write(outdir+'/'+entry+'.css',css+'\n'+hud)
   }
   if (minify) await cp('public/assets',outdir+'/assets',{recursive:true})
