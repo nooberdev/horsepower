@@ -1,0 +1,80 @@
+[[dialogues]]
+id = "rumors"
+speaker = "Mila, la posadera"
+voice_profile = "seraphina_royal"
+portrait = "villager"
+
+[[dialogues.nodes]]
+id = "lesson"
+priority = 40
+conditions = { flag_true = ["trained_melee"], flag_false = ["heard_lesson"] }
+lines = [{ text = "Tarek dice que ya sabes esquivar. ¿Me pagas tú la mesa o se la cobro a él?", emotion = "angry" }]
+set_flags = ["heard_lesson"]
+trigger_event = "rumor_heard"
+
+[[dialogues.nodes]]
+id = "vane"
+priority = 30
+conditions = { flag_true = ["vane_down"], flag_false = ["heard_vane"], quest_stage = { discurso = 1 } }
+lines = [{ text = "Al verdugo le pagaban por palabra. Dicen que su viuda ha cobrado media moneda.", emotion = "surprised" }]
+set_flags = ["heard_vane"]
+trigger_event = "rumor_heard"
+
+[[dialogues.nodes]]
+id = "scrap"
+priority = 20
+conditions = { flag_true = ["salvaged"], has_item = ["cables"], flag_false = ["heard_scrap"] }
+lines = [{ text = "Borin ha colgado tus cables del campanario. ¡Ahora repica cada vez que llueve!", emotion = "happy" }]
+set_flags = ["heard_scrap"]
+trigger_event = "rumor_heard"
+
+[[dialogues.nodes]]
+id = "first"
+priority = 10
+conditions = { act = 1, flag_false = ["heard_boiler"] }
+lines = [{ text = "¡El profeta ha curado la peste! Solo tuvo que...{pause:250} ¿hervir el agua?", emotion = "surprised" }]
+set_flags = ["heard_boiler"]
+trigger_event = "rumor_heard"
+
+[[dialogues.nodes]]
+id = "tavern"
+priority = 0
+conditions = {}
+lines = [{ text = "Dicen que el corcel de hierro se bebe tres barriles al día. ¡Y yo sin saber qué cobrarle por el establo!", emotion = "happy" }]
+trigger_event = "rumor_heard"
+
+[[dialogues]]
+id = "seraphina"
+speaker = "Lady Seraphina"
+voice_profile = "seraphina_royal"
+portrait = "seraphina"
+
+[[dialogues.nodes]]
+id = "contract"
+priority = 0
+conditions = {}
+lines = [
+  { text = "Sir Nayrim, la corona os confía la defensa del puente.", emotion = "neutral" },
+  { text = "He dicho {speed:0.65}defensa.{pause:240} {speed:1.2}¡El puente ha de seguir ahí mañana!", emotion = "angry" },
+]
+
+[[dialogues]]
+id = "borin"
+speaker = "Borin"
+voice_profile = "borin_smith"
+portrait = "borin"
+
+[[dialogues.nodes]]
+id = "wires"
+priority = 10
+conditions = { flag_true = ["salvaged"], has_item = ["cables"] }
+lines = [{ text = "¿Estos hilos salen de una tostadora?{pause:250} ¡Con esto enciendo media ciudad!", emotion = "surprised" }]
+
+[[dialogues.nodes]]
+id = "shop"
+priority = 0
+conditions = {}
+lines = [
+  { text = "Trae esa caja al yunque, muchacho. A ver si escupe algo útil...", emotion = "happy" },
+  { text = "Un momento. ¿Por qué tiene una ranura para el pan?", emotion = "surprised" },
+]

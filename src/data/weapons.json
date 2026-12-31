@@ -1,0 +1,5 @@
+[
+  { "id": "hoja_alba", "type": "melee", "damage": 2, "reach": 1.4, "cooldown": 0.55, "noiseRadius": 2 },
+  { "id": "glock_9mm", "type": "firearm", "damage": 32, "ammo": "cartucho_9mm", "magazine": 7, "reload": 1.6, "cooldown": 0.22, "noiseRadius": 55 },
+  { "id": "recortada", "type": "firearm", "damage": 65, "ammo": "cartucho_12", "magazine": 2, "reload": 2.3, "cooldown": 0.5, "noiseRadius": 80 }
+]

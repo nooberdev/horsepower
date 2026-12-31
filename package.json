@@ -1,0 +1,38 @@
+{
+  "name": "horsepower",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "dev": "bun run dev.ts",
+    "typecheck": "bunx tsc --noEmit",
+    "build": "bunx tsc --noEmit && bun run build.ts",
+    "preview": "bun run build.ts && bun run serve.ts",
+    "start": "bun run serve.ts",
+    "desktop": "bun run --bun tauri dev",
+    "build:desktop": "bun run --bun tauri build --no-bundle",
+    "icons": "bun run --bun tauri icon src-tauri/icon.svg",
+    "validate": "bun run src/data/catalog.ts",
+    "compile-assets": "bun run scripts/compile-assets.ts",
+    "download-assets": "bun run scripts/download-assets.ts",
+    "test": "bun test --timeout 60000 tests/"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@tauri-apps/api": "~2.11.1",
+    "meshoptimizer": "^1.1.1",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@tauri-apps/cli": "~2.11.5",
+    "@types/bun": "^1.5.0",
+    "@types/three": "^0.188.0",
+    "fflate": "^0.8.3",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3"
+  }
+}

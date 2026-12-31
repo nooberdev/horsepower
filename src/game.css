@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+:root{font:14px "Segoe UI",sans-serif;color:#f4f6f6;background:#122330;--gold:#ffce71;--plate:#0c1721f5}
+body,body>canvas,main{margin:0;position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+canvas{outline:none;touch-action:none;margin:auto}
+canvas.aim{cursor:crosshair}
+main{pointer-events:none}
+[hidden]{display:none!important}
+button,select,a{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:6px;padding:9px 12px;border:0;font:600 13px "Segoe UI",sans-serif;color:inherit;background:#263b48;cursor:pointer;text-decoration:none}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:hover,a:hover,button[aria-expanded=true]{color:#141d25;background:var(--gold)}
+button svg,i svg{width:100%;height:100%;display:block}
+button i{display:block;width:17px;height:17px}
+aside,#notice{position:absolute;display:flex;align-items:center;background:var(--plate);border-radius:12px;box-shadow:0 4px 15px #0003}
+aside{right:18px;top:75px;flex-direction:column;align-items:stretch;gap:11px;padding:18px;width:min(320px,92vw);pointer-events:auto;max-height:calc(100% - 90px);overflow:auto;z-index:4;scrollbar-color:#718471 transparent}
+#fps,#stats{font:12px Consolas,monospace;color:#8fedd7}
+#rate{color:var(--gold)}
+h2{font-size:19px;letter-spacing:-.4px;margin:0 0 6px}
+label,aside div{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px}
+label select,label input{width:60%;margin-left:auto;accent-color:var(--gold)}
+label select{width:69%}
+output{text-align:right;width:24px;color:var(--gold)}
+#result{width:100%;text-align:left;font-size:13px}
+#result:empty{display:none}
+aside button{flex:1;padding:9px 4px}
+p{color:#cbd7df;line-height:1.5;font-size:12px;margin:0}
+kbd{font:600 12px "Segoe UI";min-width:22px;border:1px solid #ffffff45;border-bottom-width:2px;background:#ffffff12;padding:2px 6px;border-radius:4px}
+#notice{bottom:31%;left:50%;transform:translateX(-50%);max-width:90vw;padding:10px 17px;color:var(--gold);pointer-events:none;text-align:center}
+::selection{background:#f4cc7b;color:#142020}

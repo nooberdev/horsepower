@@ -1,0 +1,45 @@
+# Dependencias y salidas de compilación
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Assets originales y compilados: regenerables con
+# `bun run download-assets && bun run compile-assets`
+assets_raw/*
+!assets_raw/README.md
+public/assets/compiled/
+
+# Iconos de plataformas generados por `bun run icons`
+src-tauri/icons/*
+!src-tauri/icons/icon.ico
+!src-tauri/icons/icon.png
+
+# Capturas, vídeos y binarios pesados de inspección
+.impeccable/review/
+*.exe
+*.dll
+*.so
+*.dylib
+*.mp4
+*.webm
+*.mov
+*.wav
+*.zip
+*.7z
+*.rar
+*.pdf
+*.psd
+*.blend
+*.fbx
+*.obj
+*.glb
+*.gltf
+*.bin
+*.png
+*.jpg
+*.jpeg
+*.ico
+*.icns
+!src-tauri/icons/icon.ico
+!src-tauri/icons/icon.png

@@ -1,0 +1,9 @@
+[
+  { "id": "sir_vane", "name": "Sir Vane", "faction": "malakor", "health": 160, "weakPoint": "visor", "drops": [{ "item": "llave_porton", "amount": 1 }, { "item": "nota_vane", "amount": 1 }] },
+  { "id": "royal_guard", "name": "Guardia real", "faction": "guard", "health": 60, "weakPoint": "visor", "drops": [{ "item": "chatarra", "amount": 2 }] },
+  { "id": "scavenger_bandit", "name": "Bandido carroñero", "faction": "scavengers", "health": 40, "weakPoint": "head", "drops": [{ "item": "cartucho_9mm", "amount": 2 }] },
+  { "id": "scrap_goblin", "name": "Trasgo chatarrero", "faction": "rift", "health": 22, "weakPoint": "head", "drops": [{ "item": "chatarra", "amount": 1 }] },
+  { "id": "rust_golem", "name": "Gólem de anomalía", "faction": "rift", "health": 180, "weakPoint": "core", "drops": [{ "item": "chatarra", "amount": 6 }] },
+  { "id": "volt_slime", "name": "Limo estático", "faction": "rift", "health": 28, "weakPoint": "battery", "drops": [{ "item": "cables", "amount": 3 }] },
+  { "id": "cinder_wyvern", "name": "Guiverno de escoria", "faction": "rift", "health": 110, "weakPoint": "head", "drops": [{ "item": "polvora", "amount": 4 }] }
+]

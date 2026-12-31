@@ -1,0 +1,19 @@
+[
+  {
+    "id": "despertar",
+    "name": "El claro profético",
+    "requires": [],
+    "objectives": [{ "type": "collect", "item": "glock_9mm", "amount": 1 }],
+    "rewards": [{ "item": "cartucho_9mm", "amount": 7 }]
+  },
+  {
+    "id": "discurso",
+    "name": "Un discurso breve",
+    "requires": ["despertar"],
+    "objectives": [
+      { "type": "defeat", "enemy": "sir_vane", "amount": 1 },
+      { "type": "collect", "item": "llave_porton", "amount": 1 }
+    ],
+    "rewards": []
+  }
+]

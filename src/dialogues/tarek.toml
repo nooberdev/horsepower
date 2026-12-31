@@ -1,0 +1,40 @@
+[[dialogues]]
+id = "tarek"
+speaker = "Tarek"
+voice_profile = "dwarf_grumpy"
+portrait = "tarek"
+
+[[dialogues.nodes]]
+id = "powder"
+priority = 20
+conditions = { flag_true = ["firearm_drawn"], flag_false = ["met_tarek"] }
+lines = [
+  { text = "{shake}¡Guarda esa pistola!{pause:210} ¿Qué vas a hacer cuando se acaben las balas?", emotion = "angry" },
+  { text = "Soy Tarek. A tu edad ya había perdido tres dientes...{pause:170} y ganado los de otros siete.", emotion = "smug" },
+  { text = "Saca la espada. {speed:1.25}¡Pies separados, codos dentro y la punta hacia mí!", emotion = "angry" },
+]
+set_flags = ["met_tarek"]
+trigger_event = "tarek_training"
+
+[[dialogues.nodes]]
+id = "again"
+priority = 15
+conditions = { flag_true = ["met_tarek", "firearm_drawn"] }
+lines = [{ text = "¿Otra vez con el trueno de bolsillo? {shake}¡A ver si también te para un hachazo!", emotion = "angry" }]
+
+[[dialogues.nodes]]
+id = "lesson"
+priority = 10
+conditions = { has_item = ["hoja_alba"], flag_false = ["firearm_drawn"] }
+lines = [
+  { text = "Esa hoja tiene menos filo que mi cuchara. Perfecta para practicar.", emotion = "smug" },
+  { text = "Mira mi hombro. Cuando se mueva, esquiva...{pause:320} {shake}¡ahora!", emotion = "angry" },
+]
+set_flags = ["met_tarek", "trained_melee"]
+trigger_event = "tarek_training"
+
+[[dialogues.nodes]]
+id = "unarmed"
+priority = 0
+conditions = {}
+lines = [{ text = "¿Sin espada? ¡Pues levanta los puños!", emotion = "angry" }]

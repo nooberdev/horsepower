@@ -1,0 +1,12 @@
+import type { Matrix4 } from 'three'
+import { boxCollider, instances, externalModel } from '../../Model'
+export const triangles = 302
+export const colliderDesc = boxCollider([-0.9256305396556854,3.0583821535110474,0.40440063178539276], [0.2396661341190338,3.0583823919296265,0.718434527516365])
+export const url = '/assets/compiled/MedievalVillageMegakit/OverhangSidePlasterShortL.glb'
+export function createOverhangSidePlasterShortL() {
+  return externalModel(url)
+}
+export async function createInstances(placements: readonly Matrix4[]) {
+  return instances(await createOverhangSidePlasterShortL(), placements)
+}
+export { createOverhangSidePlasterShortL as create }

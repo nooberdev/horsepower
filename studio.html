@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Eelce · Estudio 3D</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/studio.css" />
+  </head>
+  <body>
+    <main>
+      <canvas aria-label="Modelo tridimensional de Eelce. Arrastra para rotar y usa la rueda para acercar."></canvas>
+      <header>
+        <div class="identity">
+          <a href="/" aria-label="Volver al devmap" title="Volver al devmap">
+          <svg width="36" height="44" viewBox="0 0 36 44" fill="none" aria-hidden="true">
+            <path d="M18 0 35 12 30 32 18 44 6 32 1 12Z" fill="currentColor" />
+            <path d="M8 26 20 6 17 19 28 14 15 36 19 22Z" fill="#9ae2ef" />
+          </svg>
+          </a>
+          <div>
+            <label for="character"><small>PERSONAJE</small></label>
+            <select aria-label="Personaje" id="character"></select>
+          </div>
+        </div>
+        <div class="wardrobe">
+          <label for="outfit"><small>ATUENDO</small></label>
+          <select id="outfit"></select>
+          <button id="gear" aria-expanded="false" aria-controls="pieces">Equipar</button>
+          <div id="pieces" hidden></div>
+        </div>
+        <div class="display">
+          <label for="display"><small>VISUALIZACIÓN</small></label>
+          <select id="display">
+            <option value="studio">Estudio</option>
+            <option value="vertices">Solo vértices</option>
+            <option value="wire">Alambre</option>
+            <option value="color">Sin texturas</option>
+            <option value="unlit">Sin iluminación</option>
+            <option value="clay">Arcilla</option>
+            <option value="normal">Normales</option>
+            <option value="bones">Esqueleto</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button id="light" aria-expanded="false" aria-controls="lighting" title="Iluminación de estudio">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg
+            >Luz
+          </button>
+          <button id="spin" aria-pressed="false" title="Giro automático">
+            <svg viewBox="0 0 24 24"><path d="M5 9C-2 13 3 18 12 18S26 13 19 9M8 6h8m-3-3 3 3-3 3M12 13v8" /></svg>Girar
+          </button>
+        </div>
+        <form id="lighting" hidden>
+          <label
+            >Dirección <output for="azimuth"></output><input id="azimuth" type="range" min="-180" max="180" value="-37"
+          /></label>
+          <label
+            >Altura <output for="elevation"></output><input id="elevation" type="range" min="-15" max="90" value="39"
+          /></label>
+          <label
+            >Intensidad <output for="intensity"></output
+            ><input id="intensity" type="range" min="0" max="200" value="100"
+          /></label>
+          <label
+            >Entorno <output for="environment"></output
+            ><input id="environment" type="range" min="0" max="200" value="100"
+          /></label>
+          <div class="light-tools">
+            <label>Color <input type="color" id="lightTint" value="#fff1db" /></label>
+            <button type="reset">Restablecer</button>
+          </div>
+        </form>
+      </header>
+      <details id="catalog" open>
+        <summary>Personajes</summary>
+        <div id="roster"></div>
+      </details>
+      <details id="performance" open>
+        <summary>Animación</summary>
+        <div class="rig-panel">
+          <div class="poses" aria-label="Pose">
+            <button data-pose="A" aria-pressed="true">Pose A</button>
+            <button data-pose="T" aria-pressed="false">Pose T</button>
+            <button data-pose="IDLE" aria-pressed="false">Idle</button>
+          </div>
+          <label id="visorTools" hidden>Visera <input id="visor" type="range" min="0" max="100" value="0" /></label>
+          <label for="expression">Expresión</label>
+          <select id="expression">
+            <option value="NEUTRAL_SERIOUS">Serio</option>
+            <option value="SMUG">Sarcástico</option>
+            <option value="ANNOYED">Fastidiado</option>
+            <option value="NERVOUS">Nervioso</option>
+            <option value="COMBAT">Combate</option>
+          </select>
+          <div class="eye-tools">
+            <button id="blink">Parpadear</button>
+            <button id="follow" aria-pressed="false" title="Seguir el cursor con la mirada">Seguir cursor</button>
+          </div>
+          <label class="automatic"><input type="checkbox" id="auto" checked /> Parpadeo automático</label>
+          <label for="wind">Viento <output for="wind">35%</output></label>
+          <input id="wind" type="range" min="0" max="150" value="35" />
+        </div>
+      </details>
+      <nav aria-label="Cámara">
+        <button data-view="front" aria-pressed="true">Frente</button>
+        <button data-view="side">Perfil</button>
+        <button data-view="back">Espalda</button>
+        <button data-view="top">Cenital</button>
+        <button data-view="face">Rostro</button>
+        <button data-view="profile">Rostro 90°</button>
+        <button data-view="hand">Mano</button>
+      </nav>
+      <footer><a href="/">Volver al devmap</a> · Arrastra para girar · Rueda para acercar · Botón derecho para desplazar</footer>
+    </main>
+    <script type="module" src="/src/studio.ts"></script>
+  </body>
+</html>

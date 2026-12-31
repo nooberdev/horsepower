@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Horsepower · Mapa de pruebas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/game.css">
+</head>
+<body>
+  <canvas aria-label="Campo de pruebas de Horsepower" tabindex="0"></canvas>
+  <main id="hud" hidden>
+    <nav id="lab" aria-label="Laboratorio de HUD">
+      <span id="theme-name"></span>
+      <div id="themes" role="group" aria-label="Propuesta de HUD"></div>
+      <button id="corcel" aria-pressed="false" aria-label="El Corcel" title="Alternar El Corcel · V"><i data-icon="car"></i><span>El Corcel</span></button>
+      <button id="voices" aria-expanded="false" aria-controls="speakers" aria-label="Voces" title="Diálogos y voces"><i data-icon="speech"></i><span>Voces</span></button>
+      <button id="tests" aria-expanded="false" aria-controls="actions" aria-label="Pruebas" title="Controles de prueba"><i data-icon="lab"></i><span>Pruebas</span></button>
+      <button id="options" aria-label="Ajustes" aria-expanded="false" aria-controls="panel" title="Ajustes del mapa"><i data-icon="tuning"></i></button>
+      <button id="hide-lab" aria-label="Ocultar selector" title="Ocultar o mostrar selector · F2"><i data-icon="hide"></i></button>
+      <section id="speakers" class="popup" hidden aria-label="Conversaciones">
+        <button data-talk="sign">Cartel y Sir Vane</button>
+        <button data-talk="tarek">Tarek</button>
+        <button data-talk="eelce">Eelce Nayrim</button>
+        <button data-talk="seraphina">Lady Seraphina</button>
+        <button data-talk="borin">Borin</button>
+        <button data-talk="rumors">Rumores del valle</button>
+        <button id="mute" aria-pressed="false">Silenciar voz<i data-icon="sound"></i></button>
+      </section>
+      <section id="actions" class="popup" hidden aria-label="Pruebas de HUD">
+        <button data-action="cycle">Cambiar arma<kbd>Q</kbd></button>
+        <button data-action="fire">Usar arma<kbd>F</kbd></button>
+        <button data-action="reload">Recargar<kbd>T</kbd></button>
+        <button data-action="salvage">Invocar y desguazar<kbd>E</kbd></button>
+        <button data-action="supply">Cargar caja y repostar</button>
+        <button data-action="hit">Recibir daño<kbd>G</kbd></button>
+        <button data-action="heal">Curar un corazón</button>
+        <button data-action="track">Ver objetivo<kbd>J</kbd></button>
+        <button id="light-test" aria-pressed="false">Probar con poca luz<kbd>L</kbd></button>
+        <button data-action="reset">Reiniciar pruebas</button>
+        <p>Inventario y gasolina de prueba. Usa Mayús al caminar o Espacio para ver la estamina. F2 oculta el selector.</p>
+      </section>
+    </nav>
+    <section id="showcase" aria-label="HUD de juego">
+      <div class="vitals">
+        <div id="hearts" role="meter" aria-label="Vida" aria-valuemin="0"></div>
+        <div id="noise"><i data-icon="ear"></i><span id="waves"></span><span id="loudness"></span></div>
+      </div>
+      <div id="minimap" role="img" aria-label="Minimapa del valle">
+        <div class="map-window">
+          <div class="map-paper"><canvas aria-hidden="true"></canvas></div>
+          <div class="map-pins"></div>
+        </div>
+        <div class="compass" aria-hidden="true"><span>N</span></div>
+        <svg class="map-player" viewBox="0 0 28 32" aria-hidden="true">
+          <path d="M14 2 26 29 14 23 2 29Z" fill="#ffda75" stroke="#162e2d" stroke-linejoin="round" stroke-width="3.6"/>
+          <path d="M14 2v21L2 29Z" fill="#fff4bc"/>
+          <path d="M14 2 26 29 14 23 2 29Z" fill="none" stroke="#fffbd8" stroke-linejoin="round" stroke-width="1.3"/>
+        </svg>
+      </div>
+      <div id="objective"><i data-icon="mark"></i><strong></strong></div>
+      <div id="stamina" hidden role="meter" aria-label="Resistencia" aria-valuemin="0" aria-valuemax="100">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><circle id="energy" pathLength="100" cx="24" cy="24" r="19"/></svg>
+      </div>
+      <section id="black-box" aria-label="La Caja Negra">
+        <div class="battery" role="meter" aria-label="Carga de La Caja Negra" aria-valuemin="0" aria-valuemax="100"><i></i><strong>La Caja Negra</strong><b id="charge"></b></div>
+        <div class="gauge"><div></div></div>
+        <div id="materials"></div>
+      </section>
+      <div id="equipment">
+        <section id="dashboard" aria-label="El Corcel" hidden>
+          <svg viewBox="0 0 140 88" aria-hidden="true"><path d="M10 74a60 60 0 0 1 120 0" pathLength="100"/><path id="speed-arc" d="M10 74a60 60 0 0 1 120 0" pathLength="100"/></svg>
+          <div class="reading"><strong id="kmh">0</strong> km/h</div>
+          <div class="fuel"><i data-icon="gas"></i><span class="gauge"><span></span></span><b id="petrol"></b></div>
+        </section>
+        <section id="weapon" aria-label="Arma equipada">
+          <div class="weapon-top"><i id="weapon-icon"></i><div id="ammo"><strong id="rounds"></strong><span id="reserve"></span></div></div>
+          <div id="cartridges"></div>
+          <strong id="weapon-name"></strong>
+        </section>
+      </div>
+      <section id="conversation" hidden aria-label="Diálogo">
+        <div id="portrait" role="img"></div>
+        <div class="line">
+          <div class="speaker-row">
+            <strong id="speaker"></strong>
+            <button id="replay" aria-label="Repetir voz" title="Repetir voz"><i data-icon="replay"></i></button>
+            <button id="close-talk" aria-label="Cerrar diálogo" title="Cerrar diálogo · Esc"><i data-icon="close"></i></button>
+          </div>
+          <div id="subtitle"></div>
+          <button id="advance"><span>Escuchar</span><i data-icon="play"></i></button>
+        </div>
+      </section>
+    </section>
+    <aside id="panel" hidden>
+      <h2>Mapa de pruebas</h2>
+      <div><span id="zone"></span><span id="fps">— FPS</span></div>
+      <div><span id="mode">A pie</span><span id="rate">Animación 60 Hz</span></div>
+      <label>Zona<select id="jump"><option value="-1">Inicio</option></select></label>
+      <label>Calidad<select id="quality"><option value="medium">Medio</option><option value="high">Alto</option></select></label>
+      <label>Resolución<select id="resolution"><option value="auto" selected>Auto · 60 FPS</option><option value="1">1.0x · Nativa</option><option value="0.75">0.75x</option></select></label>
+      <label>Efectos<select id="cinematic"><option value="on">Atmósfera y HDR</option><option value="off">Render directo</option></select></label>
+      <label>Sombras<select id="shadow"><option value="512">Baja</option><option value="1024">Media</option><option value="2048">Alta</option></select></label>
+      <label>Sol<input id="sun" type="range" min="-180" max="180" value="-116"><output></output></label>
+      <div><button id="save">Guardar</button><button id="load">Cargar</button></div>
+      <div><button id="reset">Reiniciar mapa</button><button id="regrow">Reponer pasto</button></div>
+      <button id="benchmark">Medir recorrido · F8</button>
+      <output id="result"></output>
+      <a href="/studio.html">Estudio de personajes ↗</a>
+      <p id="stats"></p>
+      <p>WASD para caminar, X para trotar, Mayús para correr y Espacio para rodar. Salto automático al trotar o correr. Avanza contra una pared para trepar, S baja y Espacio te suelta. C corta pasto. Apunta con el botón derecho. Arrastra el botón central para girar, rueda para acercar y R para centrar. V activa El Corcel. H oculta toda la interfaz, F2 solo el selector.</p>
+    </aside>
+  </main>
+  <div id="notice" role="status">Preparando la pista…</div>
+  <script type="module" src="/src/game.ts"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+[
+  { "id": "chatarra", "name": "Chatarra metálica", "kind": "material", "stack": 999 },
+  { "id": "cables", "name": "Cables y electrónica", "kind": "material", "stack": 999 },
+  { "id": "polvora", "name": "Pólvora y químicos", "kind": "material", "stack": 999 },
+  { "id": "plastico", "name": "Plástico y goma", "kind": "material", "stack": 999 },
+  { "id": "cartucho_9mm", "name": "Cartucho de 9 mm", "kind": "ammo", "stack": 60 },
+  { "id": "cartucho_12", "name": "Cartucho del 12", "kind": "ammo", "stack": 20 },
+  { "id": "hoja_alba", "name": "Hoja Sagrada del Alba", "kind": "weapon", "stack": 1, "salvage": { "chatarra": 1 } },
+  { "id": "glock_9mm", "name": "Glock 9 mm", "kind": "weapon", "stack": 1, "salvage": { "chatarra": 3, "plastico": 1 } },
+  { "id": "recortada", "name": "Escopeta recortada", "kind": "weapon", "stack": 1, "salvage": { "chatarra": 5 } },
+  { "id": "tostadora", "name": "Tostadora", "kind": "tool", "stack": 1, "salvage": { "chatarra": 2, "cables": 2, "plastico": 1 } },
+  { "id": "extintor", "name": "Extintor", "kind": "tool", "stack": 1, "salvage": { "chatarra": 2, "polvora": 2 } },
+  { "id": "llave_porton", "name": "Llave del portón", "kind": "quest", "stack": 1 },
+  { "id": "nota_vane", "name": "Recordatorio de Sir Vane", "kind": "quest", "stack": 1 }
+]
